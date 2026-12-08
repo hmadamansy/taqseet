@@ -6,6 +6,8 @@
 <title>دفتر التقسيط</title>
 <meta name="robots" content="noindex"><meta name="x" content="تطبيق موبايل عربي لإدارة نشاط التقسيط: ملف لكل عميل وعقوده، الضامن وإيصالات الأمانة، حساب الربح والقسط الشهري، تسجيل الدفعات بإيصالات مرقمة، السداد المبكر، الخزنة ورأس المال، تقارير شهرية وتذكير واتساب. Installment business ledger with cloud sync between phones, receipts, cash book and monthly reports.">
 <meta name="theme-color" content="#00463c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -586,5 +588,6 @@ function start(){const C=window.FIREBASE_CONFIG;if(!window.firebase||!C||!C.apiK
 PM=people();resetForm();render();start();
 }
 </script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

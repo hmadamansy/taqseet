@@ -6,6 +6,9 @@
 <title>أقساطي</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#00463c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="c-manifest.json">
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -132,5 +135,6 @@ else{firebase.initializeApp(C);fs=firebase.firestore();
   else fs.collection('portal').doc('_public').get().then(d=>{PUB=d.exists?d.data():{};renderPublic()},()=>renderPublic())}
 }
 </script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
