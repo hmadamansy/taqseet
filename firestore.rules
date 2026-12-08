@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ← اكتب هنا إيميلات المديرين (انت وشريكك) بالحروف الصغيرة
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['hmada.mansy25@gmail.com', 'shrkawy655@gmail.com'];
+    }
+
+    // بيانات الإدارة: المديرين بس
+    match /people/{id}    { allow read, write: if isAdmin(); }
+    match /customers/{id} { allow read, write: if isAdmin(); }
+    match /payments/{id}  { allow read, write: if isAdmin(); }
+    match /cash/{id}      { allow read, write: if isAdmin(); }
+    match /files/{id}     { allow read, write: if isAdmin(); }
+    match /settings/{id}  { allow read, write: if isAdmin(); }
+
+    // بوابة العميل: يقرأ ملفه بس لو معاه الرابط، ومحدش يقدر يعرض القائمة
+    match /portal/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // طلبات العملاء: أي حد يبعت طلب جديد، والمديرين بس يقروا ويعدلوا
+    match /requests/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['type','token','cid','amount','date','note','img','status','at','name','phone','item','price','months'])
+        && request.resource.data.type in ['pay', 'new']
+        && (request.resource.data.get('img', '') is string)
+        && request.resource.data.get('img', '').size() < 1000000
+        && (
+          request.resource.data.type == 'new'
+          || (request.resource.data.token is string
+              && request.resource.data.token.size() > 10
+              && exists(/databases/$(database)/documents/portal/$(request.resource.data.token)))
+        );
+    }
+  }
+}

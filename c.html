@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أقساطي</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00463c">
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ودود وواضح — العميل يعرف عليه كام وإمتى في ثانية
+   IDEA: كارت الأقساط اللي بيتسلّم للعميل مع إيصالاته
+   PICTURE: المتبقي بخط كبير في رأس أخضر داكن وشريط السداد
+   COLOUR and TYPE: أخضر داكن #00463c، ليموني #e6f5c8، مرجاني للتأخير — Cairo
+   LAYOUT: عمود واحد للموبايل */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0c1513);--card:light-dark(#fff,#13211e);--ink:light-dark(#10201c,#e8f1ee);--mute:light-dark(#5d6e69,#9db0aa);--line:light-dark(#e1e8e5,#24352f);--g:#00463c;--g2:light-dark(#00463c,#7fd6b4);--lime:#e6f5c8;--red:#ff6f59;--redt:light-dark(#c2402c,#ff8a78);--ok:light-dark(#0a7d55,#6fe0b0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip;padding-bottom:40px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(4vw,14px)}
+.top{background:var(--g);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 0 22px}
+.top small{color:var(--lime);font-size:14px}.biz{font-weight:800;font-size:18px;margin:0}
+.big{font-size:clamp(34px,10vw,50px);font-weight:800;line-height:1.05;margin:4px 0 10px}
+.prog{height:10px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}.prog i{display:block;height:100%;background:#9fe870}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+h2{font-size:20px;margin:22px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.kp div{background:var(--bg);border-radius:12px;padding:8px 10px}.kp span{display:block;font-size:13px;color:var(--mute)}.kp b{font-size:18px}
+.kp .w b{color:var(--redt)}
+.st{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.st.ok{background:light-dark(#e3f4ea,#173a2c);color:var(--ok)}.st.late{background:light-dark(#ffe6e1,#3b1c17);color:var(--redt)}.st.done{background:var(--line);color:var(--mute)}
+.btn{min-height:46px;border:0;border-radius:12px;padding:0 16px;font-weight:700;background:var(--g);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.alt{background:transparent;color:var(--g2);border:1.5px solid var(--line)}.btn.wa{background:#1f8f4e}.btn.sm{min-height:36px;font-size:14px;padding:0 10px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #9fd88a;outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+form{display:grid;gap:10px}label{display:grid;gap:4px;font-weight:700;font-size:14px}
+input,select,textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px;font-weight:400;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+details summary{cursor:pointer;font-weight:700;color:var(--g2);min-height:40px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}td.n{text-align:left;font-variant-numeric:tabular-nums}
+td.paid{color:var(--ok)}td.late{color:var(--redt);font-weight:700}
+.pay{white-space:pre-wrap;background:light-dark(#e6f5c8,#1d3524);border-radius:12px;padding:10px 12px;font-weight:700}
+.msg{border-radius:12px;padding:10px 12px;background:light-dark(#e3f4ea,#173a2c);color:var(--ok);font-weight:700}.msg:empty{display:none}
+.rc{background:#fff;color:#10201c;border:2px dashed #00463c;border-radius:14px;padding:16px;line-height:1.9;margin-top:10px}
+.rc .hd{display:flex;justify-content:space-between;border-bottom:1px solid #cfdcd6;padding-bottom:6px;margin-bottom:6px;font-weight:800}.rc .amt{font-size:26px;font-weight:800;color:#00463c}
+.empty{text-align:center;color:var(--mute);padding:24px 10px;border:1.5px dashed var(--line);border-radius:14px}
+@media print{body *{visibility:hidden}.rc.printme,.rc.printme *{visibility:visible}.rc.printme{position:absolute;inset:0 0 auto 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><p class="biz" id="biz">أقساطي</p><div id="hero"><small>جارٍ التحميل…</small></div></div></header>
+<main class="wrap" id="main"></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Math.round(n||0).toLocaleString('ar-EG'),money=n=>nf(n)+' ج';
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'}):'—'};
+const digits=v=>String(v??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+const toNum=v=>+digits(v).replace(/[٬,\s]/g,'').replace('٫','.')||0;
+const waNum=p=>{let d=digits(p).replace(/\D/g,'');if(d.startsWith('0'))d='2'+d;return d};
+const ON=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+const TN=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'],HN=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+const w3=n=>{const h=Math.floor(n/100),r=n%100,a=[];if(h)a.push(HN[h]);if(r)a.push(r<20?ON[r]:(r%10?ON[r%10]+' و':'')+TN[Math.floor(r/10)]);return a.join(' و')};
+function words(n){n=Math.round(n);if(!n)return 'صفر';const a=[],m=Math.floor(n/1e6),t=Math.floor(n%1e6/1000),r=n%1000;if(m)a.push(m===1?'مليون':m===2?'مليونان':m<=10?w3(m)+' ملايين':w3(m)+' مليون');if(t)a.push(t===1?'ألف':t===2?'ألفان':t<=10?w3(t)+' آلاف':w3(t)+' ألف');if(r)a.push(w3(r));return a.join(' و')}
+const stTxt={ok:'منتظم',late:'متأخر',done:'خالص'};
+let fs=null,D=null,PUB={};
+let tok=decodeURIComponent(location.hash.slice(1)).replace(/[^a-z0-9]/gi,'');
+try{if(tok)localStorage.setItem('aqsati.tok',tok);else tok=localStorage.getItem('aqsati.tok')||''}catch(e){}
+
+const toData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
+async function shrink(f){const img=await createImageBitmap(f),s=Math.min(1,1200/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  return new Promise(r=>cv.toBlob(b=>r(b),'image/jpeg',.7))}
+
+function newForm(name,phone){return `<div class="card"><h2 style="margin-top:0">طلب تقسيط جديد</h2><form id="nf">
+  ${tok?'':`<label>الاسم<input id="nN" required value="${esc(name||'')}"></label><label>الموبايل<input id="nP" inputmode="tel" required value="${esc(phone||'')}"></label>`}
+  <label>الصنف المطلوب<input id="nI" required placeholder="مثلاً: تلاجة ١٤ قدم"></label><div class="two"><label>السعر التقريبي<input id="nPr" inputmode="decimal"></label><label>عدد الأشهر<input id="nM" inputmode="numeric"></label></div>
+  <label>ملاحظات<textarea id="nNo" rows="2"></textarea></label><button class="btn">إرسال الطلب</button><div class="msg" id="nMsg"></div></form></div>`}
+function bindNew(){const f=$('#nf');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
+  const r={type:'new',token:tok||'',item:$('#nI').value.trim().slice(0,120),price:toNum($('#nPr').value),months:Math.round(toNum($('#nM').value)),note:$('#nNo').value.trim().slice(0,500),status:'new',at:Date.now(),
+    name:tok?(D&&D.name||''):$('#nN').value.trim().slice(0,80),phone:tok?'':digits($('#nP').value).trim().slice(0,20)};
+  try{await fs.collection('requests').add(r);f.reset();$('#nMsg').textContent='تم إرسال طلبك، وهنتواصل معاك قريب.'}catch(er){$('#nMsg').textContent='تعذر الإرسال، حاول تاني.'}b.disabled=false}}
+
+function renderPublic(){$('#biz').textContent=PUB.biz||'طلب تقسيط';$('#hero').innerHTML='<small>اطلب تقسيط أي حاجة، وهنتواصل معاك.</small><div class="big" style="font-size:30px">أهلاً بيك</div>';
+  $('#main').innerHTML=newForm()+(PUB.wa?`<div class="tools"><a class="btn wa" href="https://wa.me/${waNum(PUB.wa)}" target="_blank" rel="noopener">تواصل على واتساب</a></div>`:'')+
+  '<p style="color:var(--mute);font-size:14px">لو انت عميل عندنا، افتح الرابط اللي اتبعتلك على الواتساب علشان تشوف أقساطك.</p>';bindNew()}
+
+function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش شغال</small><div class="big" style="font-size:26px">اطلب رابط جديد من المحل</div>';$('#main').innerHTML='';return}
+  $('#biz').textContent=D.biz||'أقساطي';const cs=D.cs||[],rem=cs.reduce((s,c)=>s+c.rem,0),tot=cs.reduce((s,c)=>s+c.total-c.disc,0),paid=cs.reduce((s,c)=>s+c.paid,0),late=cs.reduce((s,c)=>s+c.late,0);
+  const act=cs.filter(c=>c.st!=='done'),nx=act.map(c=>c.next).filter(Boolean).sort()[0];
+  $('#hero').innerHTML=`<small>أهلاً ${esc(D.name)} — المتبقي عليك</small><div class="big num">${money(rem)}</div><div class="prog"><i style="width:${tot?paid/tot*100:0}%"></i></div>
+   <small style="display:block;margin-top:6px">دفعت ${money(paid)} من ${money(tot)}${nx?' · القسط الجاي '+fd(nx):''}</small>`;
+  let h='';
+  if(late)h+=`<div class="card" style="border-color:var(--red)"><b style="color:var(--redt)">عليك متأخرات ${money(late)}</b><div style="color:var(--mute);font-size:14px">ياريت تسددها في أقرب وقت، ولو دفعت بلّغنا من تحت.</div></div>`;
+  h+=cs.map(c=>`<div class="card"><div class="row"><b>${esc(c.item||'عقد رقم '+nf(c.cno))}</b><span class="st ${c.st}">${stTxt[c.st]}</span></div>
+   <div class="kp"><div><span>القسط الشهري</span><b class="num">${money(c.inst)}</b></div><div><span>المتبقي</span><b class="num">${money(c.rem)}</b></div><div><span>أقساط متبقية</span><b>${nf(c.remM)} من ${nf(c.m)}</b></div>
+   ${c.late?`<div class="w"><span>متأخر</span><b class="num">${money(c.late)}</b></div>`:`<div><span>القسط الجاي</span><b>${c.next?fd(c.next):'—'}</b></div>`}</div>
+   <details><summary>جدول الأقساط</summary><table><tbody>${c.sch.map(s=>`<tr><td>${nf(s.k)}</td><td>${fd(s.d)}</td><td class="n">${nf(s.amt)}</td><td class="${s.st}">${{paid:'مدفوع',part:'جزئي',late:'متأخر'}[s.st]||'—'}</td></tr>`).join('')}</tbody></table></details>
+   <details><summary>إيصالاتي (${nf(c.pays.length)})</summary>${c.pays.length?c.pays.slice().reverse().map((p,i)=>`<div class="rc" id="rc${esc(c.id)}_${i}"><div class="hd"><span>إيصال استلام نقدية</span><span>رقم ${nf(p.rno)}</span></div><div>التاريخ: <b>${fd(p.date)}</b></div><div>استلمنا من السيد/ <b>${esc(D.name)}</b></div>
+     <div class="amt num">${money(p.amount)}</div><div>فقط ${esc(words(p.amount))} جنيهاً مصرياً لا غير</div><div>المتبقي بعد الدفعة: <b>${money(p.after)}</b></div><button class="btn alt sm" data-print="rc${esc(c.id)}_${i}">طباعة / حفظ PDF</button></div>`).join(''):'<div class="empty">لسه مفيش إيصالات</div>'}</details></div>`).join('');
+  if(act.length)h+=`<div class="card"><h2 style="margin-top:0">بلّغ عن دفعة</h2>${D.pay?`<div style="font-size:14px;color:var(--mute)">حوّل على:</div><div class="pay">${esc(D.pay)}</div><div class="tools"><button class="btn alt sm" id="cpPay">نسخ بيانات الدفع</button></div>`:''}
+   <form id="pf" style="margin-top:10px"><label>العقد<select id="pC">${act.map(c=>`<option value="${esc(c.id)}">${esc(c.item||'عقد رقم '+nf(c.cno))} — قسط ${money(c.inst)}</option>`).join('')}</select></label>
+   <div class="two"><label>المبلغ المدفوع<input id="pA" inputmode="decimal" value="${act[0].late||act[0].inst}" required></label><label>تاريخ الدفع<input id="pD" type="date" value="${iso(new Date())}"></label></div>
+   <label>صورة التحويل أو الإيصال<input id="pI" type="file" accept="image/*"></label><label>ملاحظة<input id="pN" placeholder="مثلاً: حوّلت من رقم 010…"></label>
+   <button class="btn">إرسال البلاغ</button><div class="msg" id="pMsg"></div><div style="color:var(--mute);font-size:13px">الدفعة هتظهر في إيصالاتك بعد ما المحل يأكدها.</div></form></div>`;
+  h+=newForm();
+  if(D.wa)h+=`<div class="tools"><a class="btn wa" href="https://wa.me/${waNum(D.wa)}" target="_blank" rel="noopener">تواصل مع المحل واتساب</a></div>`;
+  h+='<p style="color:var(--mute);font-size:13px">احفظ الصفحة دي على الشاشة الرئيسية من قائمة المتصفح علشان تفتحها بسهولة.</p>';
+  const open=[...document.querySelectorAll('details')].map(d=>d.open);$('#main').innerHTML=h;document.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+  bindNew();
+  const cp=$('#cpPay');if(cp)cp.onclick=()=>navigator.clipboard.writeText(D.pay).then(()=>cp.textContent='تم النسخ',()=>{});
+  const pf=$('#pf');if(pf){$('#pC').onchange=()=>{const c=act.find(x=>x.id===$('#pC').value);if(c)$('#pA').value=c.late||c.inst};
+    pf.onsubmit=async e=>{e.preventDefault();const b=pf.querySelector('button');b.disabled=true;$('#pMsg').textContent='جارٍ الإرسال…';
+      try{let img='';const f=$('#pI').files[0];if(f){img=await toData(await shrink(f));if(img.length>900000)img=''}
+        const a=toNum($('#pA').value);if(a<=0)throw 1;
+        await fs.collection('requests').add({type:'pay',token:tok,cid:$('#pC').value,amount:a,date:$('#pD').value||iso(new Date()),note:$('#pN').value.trim().slice(0,300),img,status:'new',at:Date.now()});
+        pf.reset();$('#pMsg').textContent='تم إرسال البلاغ، وهيتأكد قريب.'}catch(er){$('#pMsg').textContent=er===1?'اكتب المبلغ':'تعذر الإرسال، حاول تاني.'}b.disabled=false}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;const r=document.getElementById(b.dataset.print);r.classList.add('printme');window.print();setTimeout(()=>r.classList.remove('printme'),500)});
+
+const C=window.FIREBASE_CONFIG;
+if(!window.firebase||!C||!C.apiKey){$('#hero').innerHTML='<small>الصفحة لسه مش متجهزة</small>'}
+else{firebase.initializeApp(C);fs=firebase.firestore();
+  if(tok){let first=true;fs.collection('portal').doc(tok).onSnapshot(d=>{D=d.exists?d.data():null;if(!D){try{localStorage.removeItem('aqsati.tok')}catch(e){}}render();first=false},()=>{D=null;render()})}
+  else fs.collection('portal').doc('_public').get().then(d=>{PUB=d.exists?d.data():{};renderPublic()},()=>renderPublic())}
+}
+</script>
+</body>
+</html>
