@@ -52,7 +52,15 @@ td.paid{color:var(--ok)}td.late{color:var(--redt);font-weight:700}
 .rc{background:#fff;color:#10201c;border:2px dashed #00463c;border-radius:14px;padding:16px;line-height:1.9;margin-top:10px}
 .rc .hd{display:flex;justify-content:space-between;border-bottom:1px solid #cfdcd6;padding-bottom:6px;margin-bottom:6px;font-weight:800}.rc .amt{font-size:26px;font-weight:800;color:#00463c}
 .empty{text-align:center;color:var(--mute);padding:24px 10px;border:1.5px dashed var(--line);border-radius:14px}
-@media print{body *{visibility:hidden}.rc.printme,.rc.printme *{visibility:visible}.rc.printme{position:absolute;inset:0 0 auto 0}}
+.cdoc{background:#fff;color:#111;border-radius:12px;padding:22px;margin-top:12px;font-size:14px;line-height:1.9;border:1px solid #d5dfdb}
+.cdoc .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.cdoc .cb{font-size:22px;font-weight:800;color:#00463c}
+.cdoc .ct{text-align:center;margin:14px auto;border:2px solid #00463c;border-radius:10px;padding:4px 22px;width:max-content;max-width:100%;font-size:20px;font-weight:800;color:#00463c}
+.cdoc h4{margin:14px 0 6px;font-size:15px}.cdoc .bx{border:1px solid #d5dfdb;border-radius:10px;padding:8px 14px;background:#f6f9f8}
+.cdoc ol,.cdoc ul{margin:0;padding-inline-start:22px}.cdoc table{width:100%;border-collapse:collapse;font-size:13px}.cdoc th{background:#00463c;color:#fff;padding:6px;text-align:center}.cdoc td{border-bottom:1px solid #e3e9e6;padding:5px;text-align:center;white-space:nowrap}
+.cdoc .sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;border:1px solid #d5dfdb;border-radius:10px;padding:14px;margin-top:16px;text-align:center}.cdoc .sg span{display:block;color:#555;margin-top:26px}
+.cdoc .ft{display:flex;justify-content:space-between;border-top:1px solid #e3e9e6;margin-top:18px;padding-top:6px;color:#667;font-size:12px}
+@media print{.cdoc{border:0;padding:0;font-size:12.5px}.cdoc tr{break-inside:avoid}}
+@media print{body *{visibility:hidden}.printme,.printme *{visibility:visible}.printme{position:absolute;inset:0 0 auto 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -93,11 +101,14 @@ function bindNew(){const f=$('#nf');if(!f)return;f.onsubmit=async e=>{e.preventD
   try{await fs.collection('requests').add(r);f.reset();$('#nMsg').textContent='تم إرسال طلبك، وهنتواصل معاك قريب.'}catch(er){$('#nMsg').textContent='تعذر الإرسال، حاول تاني.'}b.disabled=false}}
 
 function renderPublic(){$('#biz').textContent=PUB.biz||'طلب تقسيط';$('#hero').innerHTML='<small>اطلب تقسيط أي حاجة، وهنتواصل معاك.</small><div class="big" style="font-size:30px">أهلاً بيك</div>';
-  $('#main').innerHTML=newForm()+(PUB.wa?`<div class="tools"><a class="btn wa" href="https://wa.me/${waNum(PUB.wa)}" target="_blank" rel="noopener">تواصل على واتساب</a></div>`:'')+
-  '<p style="color:var(--mute);font-size:14px">لو انت عميل عندنا، افتح الرابط اللي اتبعتلك على الواتساب علشان تشوف أقساطك.</p>';bindNew()}
+  $('#main').innerHTML=`<div class="card"><h2 style="margin-top:0">عميل عندنا؟ ادخل على أقساطك</h2><form id="lg"><label>الصق الرابط أو الكود اللي اتبعتلك على الواتساب<input id="lgT" required placeholder="https://…/c.html#…" autocomplete="off"></label><button class="btn">دخول</button><div class="msg" id="lgM" style="background:light-dark(#ffe6e1,#3b1c17);color:var(--redt)"></div></form></div>`+newForm()+(PUB.wa?`<div class="tools"><a class="btn wa" href="https://wa.me/${waNum(PUB.wa)}" target="_blank" rel="noopener">تواصل على واتساب</a></div>`:'')+
+  '';bindNew();
+  $('#lg').onsubmit=async e=>{e.preventDefault();const v=$('#lgT').value.trim(),m=v.match(/#([a-z0-9]{10,})/i),t=(m?m[1]:v).replace(/[^a-z0-9]/gi,'');
+    if(t.length<10){$('#lgM').textContent='الرابط أو الكود مش صحيح';return}
+    try{const d=await fs.collection('portal').doc(t).get();if(!d.exists)throw 0;try{localStorage.setItem('aqsati.tok',t)}catch(_){}location.hash=t;location.reload()}catch(_){$('#lgM').textContent='الرابط ده مش شغال — اطلب رابط جديد من المحل'}}}
 
 function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش شغال</small><div class="big" style="font-size:26px">اطلب رابط جديد من المحل</div>';$('#main').innerHTML='';return}
-  $('#biz').textContent=D.biz||'أقساطي';const cs=D.cs||[],rem=cs.reduce((s,c)=>s+c.rem,0),tot=cs.reduce((s,c)=>s+c.total-c.disc,0),paid=cs.reduce((s,c)=>s+c.paid,0),late=cs.reduce((s,c)=>s+c.late,0);
+  $('#biz').textContent=D.biz||'أقساطي';const cs=D.cs||[],rem=cs.reduce((s,c)=>s+c.rem,0),tot=cs.reduce((s,c)=>s+c.total-c.disc-(c.roll||0),0),paid=cs.reduce((s,c)=>s+c.paid,0),late=cs.reduce((s,c)=>s+c.late,0);
   const act=cs.filter(c=>c.st!=='done'),nx=act.map(c=>c.next).filter(Boolean).sort()[0];
   $('#hero').innerHTML=`<small>أهلاً ${esc(D.name)} — المتبقي عليك</small><div class="big num">${money(rem)}</div><div class="prog"><i style="width:${tot?paid/tot*100:0}%"></i></div>
    <small style="display:block;margin-top:6px">دفعت ${money(paid)} من ${money(tot)}${nx?' · القسط الجاي '+fd(nx):''}</small>`;
@@ -106,6 +117,7 @@ function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش ش�
   h+=cs.map(c=>`<div class="card"><div class="row"><b>${esc(c.item||'عقد رقم '+nf(c.cno))}</b><span class="st ${c.st}">${stTxt[c.st]}</span></div>
    <div class="kp"><div><span>القسط الشهري</span><b class="num">${money(c.inst)}</b></div><div><span>المتبقي</span><b class="num">${money(c.rem)}</b></div><div><span>أقساط متبقية</span><b>${nf(c.remM)} من ${nf(c.m)}</b></div>
    ${c.late?`<div class="w"><span>متأخر</span><b class="num">${money(c.late)}</b></div>`:`<div><span>القسط الجاي</span><b>${c.next?fd(c.next):'—'}</b></div>`}</div>
+   ${c.doc?`<details><summary>عقد البيع</summary><div id="doc${esc(c.id)}">${c.doc}</div><button class="btn alt sm" data-print="doc${esc(c.id)}" style="margin-top:8px">طباعة / حفظ PDF</button></details>`:''}
    <details><summary>جدول الأقساط</summary><table><tbody>${c.sch.map(s=>`<tr><td>${nf(s.k)}</td><td>${fd(s.d)}</td><td class="n">${nf(s.amt)}</td><td class="${s.st}">${{paid:'مدفوع',part:'جزئي',late:'متأخر'}[s.st]||'—'}</td></tr>`).join('')}</tbody></table></details>
    <details><summary>إيصالاتي (${nf(c.pays.length)})</summary>${c.pays.length?c.pays.slice().reverse().map((p,i)=>`<div class="rc" id="rc${esc(c.id)}_${i}"><div class="hd"><span>إيصال استلام نقدية</span><span>رقم ${nf(p.rno)}</span></div><div>التاريخ: <b>${fd(p.date)}</b></div><div>استلمنا من السيد/ <b>${esc(D.name)}</b></div>
      <div class="amt num">${money(p.amount)}</div><div>فقط ${esc(words(p.amount))} جنيهاً مصرياً لا غير</div><div>المتبقي بعد الدفعة: <b>${money(p.after)}</b></div><button class="btn alt sm" data-print="rc${esc(c.id)}_${i}">طباعة / حفظ PDF</button></div>`).join(''):'<div class="empty">لسه مفيش إيصالات</div>'}</details></div>`).join('');
@@ -116,9 +128,10 @@ function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش ش�
    <button class="btn">إرسال البلاغ</button><div class="msg" id="pMsg"></div><div style="color:var(--mute);font-size:13px">الدفعة هتظهر في إيصالاتك بعد ما المحل يأكدها.</div></form></div>`;
   h+=newForm();
   if(D.wa)h+=`<div class="tools"><a class="btn wa" href="https://wa.me/${waNum(D.wa)}" target="_blank" rel="noopener">تواصل مع المحل واتساب</a></div>`;
-  h+='<p style="color:var(--mute);font-size:13px">احفظ الصفحة دي على الشاشة الرئيسية من قائمة المتصفح علشان تفتحها بسهولة.</p>';
+  h+='<p style="color:var(--mute);font-size:13px">احفظ الصفحة دي على الشاشة الرئيسية من قائمة المتصفح علشان تفتحها بسهولة.</p><div class="tools"><button class="btn alt sm" id="lo">خروج من الحساب ده</button></div>';
   const open=[...document.querySelectorAll('details')].map(d=>d.open);$('#main').innerHTML=h;document.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
   bindNew();
+  $('#lo').onclick=()=>{try{localStorage.removeItem('aqsati.tok')}catch(_){}location.href=location.pathname};
   const cp=$('#cpPay');if(cp)cp.onclick=()=>navigator.clipboard.writeText(D.pay).then(()=>cp.textContent='تم النسخ',()=>{});
   const pf=$('#pf');if(pf){$('#pC').onchange=()=>{const c=act.find(x=>x.id===$('#pC').value);if(c)$('#pA').value=c.late||c.inst};
     pf.onsubmit=async e=>{e.preventDefault();const b=pf.querySelector('button');b.disabled=true;$('#pMsg').textContent='جارٍ الإرسال…';
