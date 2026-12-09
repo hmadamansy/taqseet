@@ -75,7 +75,7 @@ const nf=n=>Math.round(n||0).toLocaleString('ar-EG'),money=n=>nf(n)+' ج';
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
 const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'}):'—'};
-const digits=v=>String(v??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+const digits=v=>String(v??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
 const toNum=v=>+digits(v).replace(/[٬,\s]/g,'').replace('٫','.')||0;
 const waNum=p=>{let d=digits(p).replace(/\D/g,'');if(d.startsWith('0'))d='2'+d;return d};
 const ON=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
@@ -115,7 +115,7 @@ function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش ش�
   let h='';
   if(late)h+=`<div class="card" style="border-color:var(--red)"><b style="color:var(--redt)">عليك متأخرات ${money(late)}</b><div style="color:var(--mute);font-size:14px">ياريت تسددها في أقرب وقت، ولو دفعت بلّغنا من تحت.</div></div>`;
   h+=cs.map(c=>`<div class="card"><div class="row"><b>${esc(c.item||'عقد رقم '+nf(c.cno))}</b><span class="st ${c.st}">${stTxt[c.st]}</span></div>
-   <div class="kp"><div><span>القسط الشهري</span><b class="num">${money(c.inst)}</b></div><div><span>المتبقي</span><b class="num">${money(c.rem)}</b></div><div><span>أقساط متبقية</span><b>${nf(c.remM)} من ${nf(c.m)}</b></div>
+   <div class="kp"><div><span>القسط ${({w:'الأسبوعي',d:'اليومي'})[c.fq]||'الشهري'}</span><b class="num">${money(c.inst)}</b></div><div><span>المتبقي</span><b class="num">${money(c.rem)}</b></div><div><span>أقساط متبقية</span><b>${nf(c.remM)} من ${nf(c.m)}</b></div>
    ${c.late?`<div class="w"><span>متأخر</span><b class="num">${money(c.late)}</b></div>`:`<div><span>القسط الجاي</span><b>${c.next?fd(c.next):'—'}</b></div>`}</div>
    ${c.doc?`<details><summary>عقد البيع</summary><div id="doc${esc(c.id)}">${c.doc}</div><button class="btn alt sm" data-print="doc${esc(c.id)}" style="margin-top:8px">طباعة / حفظ PDF</button></details>`:''}
    <details><summary>جدول الأقساط</summary><table><tbody>${c.sch.map(s=>`<tr><td>${nf(s.k)}</td><td>${fd(s.d)}</td><td class="n">${nf(s.amt)}</td><td class="${s.st}">${{paid:'مدفوع',part:'جزئي',late:'متأخر'}[s.st]||'—'}</td></tr>`).join('')}</tbody></table></details>
@@ -139,6 +139,7 @@ function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش ش�
         const a=toNum($('#pA').value);if(a<=0)throw 1;
         await fs.collection('requests').add({type:'pay',token:tok,cid:$('#pC').value,amount:a,date:$('#pD').value||iso(new Date()),note:$('#pN').value.trim().slice(0,300),img,status:'new',at:Date.now()});
         pf.reset();$('#pMsg').textContent='تم إرسال البلاغ، وهيتأكد قريب.'}catch(er){$('#pMsg').textContent=er===1?'اكتب المبلغ':'تعذر الإرسال، حاول تاني.'}b.disabled=false}}}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input')&&t.type!=='date'&&/[٠-٩۰-۹٫٬]/.test(t.value)&&/^(nP|nPr|nM|pA)$/.test(t.id))t.value=digits(t.value).replace(/٫/g,'.').replace(/٬/g,'')},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-print]');if(!b)return;const r=document.getElementById(b.dataset.print);r.classList.add('printme');window.print();setTimeout(()=>r.classList.remove('printme'),500)});
 
 const C=window.FIREBASE_CONFIG;
