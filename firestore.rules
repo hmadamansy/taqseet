@@ -2,28 +2,64 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ← اكتب هنا إيميلات المديرين (انت وشريكك) بالحروف الصغيرة
-    function isAdmin() {
+    // المُلّاك: إيميلاتكم انتوا الاتنين (حروف صغيرة)
+    function isOwner() {
       return request.auth != null
         && request.auth.token.email in ['hmada.mansy25@gmail.com', 'shrkawy655@gmail.com'];
     }
+    function em() { return request.auth.token.email.lower(); }
+    function hasUser() {
+      return request.auth != null && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/users/$(em()));
+    }
+    function role() { return get(/databases/$(database)/documents/users/$(em())).data.role; }
+    function isAdmin() { return isOwner() || (hasUser() && role() == 'manager'); }
+    function isStaff() { return isAdmin() || (hasUser() && role() == 'collector'); }
 
-    // بيانات الإدارة: المديرين بس
-    match /people/{id}    { allow read, write: if isAdmin(); }
-    match /customers/{id} { allow read, write: if isAdmin(); }
-    match /payments/{id}  { allow read, write: if isAdmin(); }
-    match /cash/{id}      { allow read, write: if isAdmin(); }
-    match /files/{id}     { allow read, write: if isAdmin(); }
-    match /settings/{id}  { allow read, write: if isAdmin(); }
+    // المستخدمين والصلاحيات: المالك بس يعدّل
+    match /users/{uid} {
+      allow read: if isAdmin() || (request.auth != null && em() == uid);
+      allow write: if isOwner();
+    }
 
-    // بوابة العميل: يقرأ ملفه بس لو معاه الرابط، ومحدش يقدر يعرض القائمة
+    // العملاء والعقود: الكل يقرأ، والإدارة بس تعدّل
+    match /people/{id}    { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /customers/{id} { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /settings/{id}  { allow read: if isStaff(); allow write: if isAdmin(); }
+
+    // الدفعات: المحصّل يضيف دفعة باسمه، ويحذفها في أول ١٠ دقايق بس
+    match /payments/{id} {
+      allow read: if isStaff();
+      allow create: if isAdmin()
+        || (isStaff() && request.resource.data.by == request.auth.token.email
+            && request.resource.data.kind == 'pay');
+      allow update: if isAdmin();
+      allow delete: if isAdmin()
+        || (isStaff() && resource.data.by == request.auth.token.email
+            && request.time.toMillis() - resource.data.at < 600000);
+    }
+
+    // الخزنة والمرفقات: الإدارة بس
+    match /cash/{id}  { allow read, write: if isAdmin(); }
+    match /files/{id} { allow read, write: if isAdmin(); }
+
+    // سجل العمليات: الكل يكتب باسمه، ومحدش يمسحه، والتعديل بس لعلامة التراجع
+    match /log/{id} {
+      allow read: if isAdmin();
+      allow create: if isStaff() && request.resource.data.by == em();
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undone', 'undoneBy']);
+      allow delete: if false;
+    }
+
+    // بوابة العميل: العميل يقرأ ملفه بالرابط بس
     match /portal/{token} {
       allow get: if true;
       allow list: if false;
-      allow write: if isAdmin();
+      allow write: if isStaff();
     }
 
-    // طلبات العملاء: أي حد يبعت طلب جديد، والمديرين بس يقروا ويعدلوا
+    // طلبات العملاء
     match /requests/{id} {
       allow read, update, delete: if isAdmin();
       allow create: if request.resource.data.status == 'new'
@@ -31,12 +67,10 @@ service cloud.firestore {
         && request.resource.data.type in ['pay', 'new']
         && (request.resource.data.get('img', '') is string)
         && request.resource.data.get('img', '').size() < 1000000
-        && (
-          request.resource.data.type == 'new'
+        && (request.resource.data.type == 'new'
           || (request.resource.data.token is string
               && request.resource.data.token.size() > 10
-              && exists(/databases/$(database)/documents/portal/$(request.resource.data.token)))
-        );
+              && exists(/databases/$(database)/documents/portal/$(request.resource.data.token))));
     }
   }
 }
