@@ -107,7 +107,10 @@ function renderPublic(){$('#biz').textContent=PUB.biz||'طلب تقسيط';$('#h
     if(t.length<10){$('#lgM').textContent='الرابط أو الكود مش صحيح';return}
     try{const d=await fs.collection('portal').doc(t).get();if(!d.exists)throw 0;try{localStorage.setItem('aqsati.tok',t)}catch(_){}location.hash=t;location.reload()}catch(_){$('#lgM').textContent='الرابط ده مش شغال — اطلب رابط جديد من المحل'}}}
 
-function render(){if(!D){$('#hero').innerHTML='<small>الرابط ده مش شغال</small><div class="big" style="font-size:26px">اطلب رابط جديد من المحل</div>';$('#main').innerHTML='';return}
+function fresh(c){const sch=c.sch||[];if(!sch.length)return c;const td=iso(new Date()),fin=sch.reduce((s,r)=>s+(+r.amt||0),0);let eff=Math.max(0,fin-(+c.rem||0)),late=0,lateM=0,next='';
+  const out=sch.map(r=>{const amt=+r.amt||0,cov=Math.max(0,Math.min(amt,eff));eff-=cov;const ok=cov>=amt-0.5,due=r.d<=td;if(!ok&&due){late+=amt-cov;lateM++}if(!ok&&!next)next=r.d;return{...r,st:ok?'paid':cov>0?'part':due?'late':''}});
+  return{...c,sch:out,late,lateM,next:c.rem>0?next:'',st:c.rem<=0?'done':late>0.5?'late':'ok'}}
+function render(){if(D&&D.cs)D={...D,cs:D.cs.map(fresh)};if(!D){$('#hero').innerHTML='<small>الرابط ده مش شغال</small><div class="big" style="font-size:26px">اطلب رابط جديد من المحل</div>';$('#main').innerHTML='';return}
   $('#biz').textContent=D.biz||'أقساطي';const cs=D.cs||[],rem=cs.reduce((s,c)=>s+c.rem,0),tot=cs.reduce((s,c)=>s+c.total-c.disc-(c.roll||0),0),paid=cs.reduce((s,c)=>s+c.paid,0),late=cs.reduce((s,c)=>s+c.late,0);
   const act=cs.filter(c=>c.st!=='done'),nx=act.map(c=>c.next).filter(Boolean).sort()[0];
   $('#hero').innerHTML=`<small>أهلاً ${esc(D.name)} — المتبقي عليك</small><div class="big num">${money(rem)}</div><div class="prog"><i style="width:${tot?paid/tot*100:0}%"></i></div>
