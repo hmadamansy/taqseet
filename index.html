@@ -87,6 +87,10 @@ h2{font-size:20px;margin:22px 0 10px}
 .cards{display:grid;gap:10px}
 .cc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;display:grid;gap:6px}
 .cc .r1{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ecb{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:4px 10px;cursor:pointer;justify-self:start}
+.r-col .ecb,.r-col [data-s=rc]{display:none!important}
+.pmode{display:flex;gap:6px;margin-bottom:4px}.pmode button{flex:1;font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:8px}.pmode button.on{background:var(--ink,#1a2b4a);color:#fff;border-color:transparent}
+.pmhint{font-size:13px;color:var(--mute)}
 .cc .nm{font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc .sq{color:var(--mute);font-weight:600;margin-inline-end:6px}
 .cc .r2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}.cc .r2 b{color:var(--ink)}
@@ -156,7 +160,8 @@ h2{font-size:20px;margin:22px 0 10px}
       <div class="two"><label>ميعاد القسط الجاي<input id="oNext" type="date"></label><label>اتدفع قبل كده (اختياري)<input id="oPaid" inputmode="decimal"></label></div>
       <label>الربح اللي في الباقي (اختياري — علشان يدخل في الأرباح)<input id="oProf" inputmode="decimal"></label></div>
     <label class="nw">المبلغ الأساسي (رأس المال) *<input id="iPr" inputmode="decimal"></label>
-    <div class="two nw"><label>نسبة الربح %<input id="iRate" inputmode="decimal" value="30"></label><label>أو مبلغ الربح (ج)<input id="iPA" inputmode="decimal" placeholder="اكتب المبلغ"></label></div>
+    <div class="nw"><b style="font-size:14px">الربح</b><div class="pmode" id="pmP"><button type="button" data-m="pct" class="on">بالنسبة ٪</button><button type="button" data-m="amt">بالمبلغ (جنيه)</button></div>
+    <div class="two"><label id="lRate">نسبة الربح ٪<input id="iRate" inputmode="decimal" value="30"></label><label id="lPA">مبلغ الربح (ج)<input id="iPA" inputmode="decimal" placeholder="مثلاً: ١٠٠"></label></div><div class="pmhint" id="pmH"></div></div>
     <div class="pills nw" id="rateP"></div>
     <label>نوع القسط<input type="hidden" id="iFq" value="m"></label>
     <div class="pills" id="fqP"><button type="button" data-v="m">شهري</button><button type="button" data-v="w">أسبوعي</button><button type="button" data-v="d">يومي</button></div>
@@ -215,12 +220,12 @@ tbody tr[data-c]{cursor:pointer}tfoot td{font-weight:800;background:light-dark(#
 .mrow .bx{height:14px;border-radius:6px;background:var(--ok)}.mrow small{grid-column:2;color:var(--mute);font-size:13px}
 </style>
 <section id="v-rep" hidden>
-  <div class="seg" id="seg"><button data-s="sheet" class="on">الكشف</button><button data-s="month">شهري</button><button data-s="aging">الديون</button><button data-s="cols">المحصّلين</button><button data-s="remind">تذكير</button></div>
+  <div class="seg" id="seg"><button data-s="sheet" class="on">الكشف</button><button data-s="month">شهري</button><button data-s="aging">الديون</button><button data-s="cols">المحصّلين</button><button data-s="remind">تذكير</button><button data-s="rc">الإيصالات</button></div>
   <div id="r-sheet"><h2>كشف العقود والإجماليات</h2><div class="scroll"><table id="tbl"></table></div>
     <div class="tools"><button class="btn" id="csvBtn">تنزيل الكشف (Excel)</button><button class="btn alt" id="csvCopy">نسخ الكشف</button></div></div>
   <div id="r-month" hidden></div>
   <div id="r-aging" hidden></div><div id="r-cols" hidden></div>
-  <div id="r-remind" hidden></div>
+  <div id="r-remind" hidden></div><div id="r-rc" hidden></div>
 </section>
 </main>
 
@@ -375,10 +380,10 @@ function pinfo(pid){const xs=cons(pid).map(X);const rem=xs.reduce((s,x)=>s+x.rem
 function ccard(c){const x=X(c);
   return `<div class="cc" data-c="${esc(c.id)}"><div class="r1"><span class="nm">${esc(pname(c))} <span class="sq">· عقد ${nf(cno(c))}${c.item?' · '+esc(c.item):''}${c.legacy?' · مُرحّل':''}</span></span><span class="st ${x.st}">${stTxt[x.st]}${x.st==='late'?' '+nf(x.lateM)+' قسط':''}</span></div>
   <div class="r2"><span>القسط <b class="num">${money(x.inst)}</b></span><span>المتبقي <b class="num">${money(x.rem)}</b></span><span>أقساط متبقية <b>${nf(x.remM)}</b></span>${x.st==='late'?`<span>متأخرات <b class="num" style="color:var(--redt)">${money(x.late)}</b></span>`:x.next?`<span>القادم <b>${fd(x.next)}</b></span>`:''}</div>
-  <div class="mini"><i style="width:${Math.round(x.pct*100)}%"></i></div></div>`}
+  <div class="mini"><i style="width:${Math.round(x.pct*100)}%"></i></div>${isAdm()?`<button type="button" class="ecb" data-ec="${esc(c.id)}">✎ تعديل العقد</button>`:''}</div>`}
 function pcard(p){const i=pinfo(p.id);
   return `<div class="cc" data-p="${esc(p.id)}"><div class="r1"><span class="nm"><span class="sq">${nf(p.seq)}</span>${esc(p.name)}</span><span class="st ${i.st}">${stTxt[i.st]}</span></div>
-  <div class="r2">${p.phone?`<span>${esc(p.phone)}</span>`:''}<span>عقود <b>${nf(i.act)}</b> جارية${i.done?' / '+nf(i.done)+' منتهية':''}</span><span>المتبقي <b class="num">${money(i.rem)}</b></span>${i.late?`<span>متأخرات <b class="num" style="color:var(--redt)">${money(i.late)}</b></span>`:''}<span>الالتزام <b class="st ${i.rt[1]}">${i.rt[0]}</b></span>${p.col&&isAdm()?`<span>المحصّل <b>${esc(colName(p.col))}</b></span>`:''}</div></div>`}
+  <div class="r2">${p.phone?`<span>${esc(p.phone)}</span>`:''}<span>عقود <b>${nf(i.act)}</b> جارية${i.done?' / '+nf(i.done)+' منتهية':''}</span><span>المتبقي <b class="num">${money(i.rem)}</b></span>${i.late?`<span>متأخرات <b class="num" style="color:var(--redt)">${money(i.late)}</b></span>`:''}<span>الالتزام <b class="st ${i.rt[1]}">${i.rt[0]}</b></span>${p.col&&isAdm()?`<span>المحصّل <b>${esc(colName(p.col))}</b></span>`:''}</div>${isAdm()&&i.xs.length?`<button type="button" class="ecb" data-ep="${esc(p.id)}">✎ تعديل ${i.xs.length>1?'العقود':'العقد'}</button>`:''}</div>`}
 
 function cashCalc(){const K=vals('k'),sum=t=>K.filter(k=>k.type===t).reduce((s,k)=>s+(+k.amount||0),0);
   const C=vals('c').map(c=>[c,X(c)]);const goods=C.reduce((s,[,x])=>s+(x.noCash?0:x.pr),0),coll=C.reduce((s,[,x])=>s+x.cashIn,0);
@@ -418,7 +423,7 @@ function render(){
   const qn=normS(q),qw=qn.split(' ').filter(Boolean),hay=p=>normS([p.name,p.phone,normPhone(p.phone),p.phone2,normPhone(p.phone2),p.nid,p.addr,p.note,'#'+p.seq,...cons(p.id).flatMap(c=>{const g=c.g||{},d=c.docs||{};return[c.item,'عقد '+cno(c),c.note,g.name,g.phone,normPhone(g.phone),g.nid,g.addr,g.rel,d.nums]})].join(' '));
   const P2=P.filter(p=>!f||pinfo(p.id).st===f),ph=qn?P2.filter(p=>hay(p).includes(qn)):P2,fl=qn?(ph.length?ph:P2.filter(p=>(x=>qw.every(w=>x.includes(w)))(hay(p)))):P2;
   $('#allList').innerHTML=fl.map(pcard).join('')||`<div class="empty">${P.length?'لا نتائج':isAdm()?'لا يوجد عملاء بعد — اضغط «عقد جديد» لتسجيل أول عميل':'لسه مفيش عملاء متوزعين عليك — كلّم المدير'}</div>`;
-  renderCash(cash);renderSheet(L,Sm,tot,col,rem,act);renderMonth(L);renderRemind(L);renderAging(L);renderCols(L);renderAcct();if(!$('#v-wal').hidden&&!$('#c-wal').contains(document.activeElement))renderWallet();fillPidSel();
+  renderCash(cash);renderSheet(L,Sm,tot,col,rem,act);renderMonth(L);renderRemind(L);renderRc();renderAging(L);renderCols(L);renderAcct();if(!$('#v-wal').hidden&&!$('#c-wal').contains(document.activeElement))renderWallet();fillPidSel();
   if(cur&&!(document.activeElement&&$('#sheet').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))draw();
 }
 
@@ -467,6 +472,23 @@ function renderCols(L){if(!isAdm()){$('#r-cols').innerHTML='';return}
   const keys=[...cols.map(u=>u.email),''];
   $('#r-cols').innerHTML=`<h2>المحصّلين</h2>${cols.length?'':'<div class="note" style="margin-bottom:10px"><span>لسه مفيش محصّلين. ضيفهم من الإعدادات ← المستخدمين والصلاحيات، وبعدين وزّع عليهم العملاء من ملف كل عميل.</span></div>'}
   <div class="scroll"><table><thead><tr><th>المحصّل</th><th class="n">عملاء</th><th class="n">عقود جارية</th><th class="n">متوقع شهرياً</th><th class="n">متأخرات</th><th class="n">النهارده</th><th class="n">الشهر ده</th></tr></thead><tbody>${keys.filter(k=>G[k]).map(k=>{const g=G[k];return `<tr><td>${k?esc(colName(k)):'<span style="color:var(--mute)">مش متوزعين</span>'}</td><td class="n">${nf(g.cus.size)}</td><td class="n">${nf(g.act)}</td><td class="n">${money(g.inst)}</td><td class="n" style="color:var(--redt)">${money(g.late)}</td><td class="n">${k?money(g.t):'—'}</td><td class="n">${k?money(g.m):'—'}</td></tr>`}).join('')}</tbody></table></div>`}
+
+const RSL='naooma.rsent',isSent=p=>!!(p.sent||ld(RSL,{})[p.id]);
+function markSent(id){const q=S.p[id];if(!q||isSent(q))return;const m=ld(RSL,{});m[id]=Date.now();sv(RSL,m);if(isAdm()){const prevCUR=CUR;CUR=null;put('p',{...q,sent:Date.now()});CUR=prevCUR}else render()}
+let RCALL=false;
+const AUTO=()=>{try{return localStorage.getItem('naooma.autorc')!=='0'}catch(e){return true}};
+const willAuto=cid=>AUTO()&&!!waNum(pphone(S.c[cid]||{}));
+function openWa(u){if(!u)return;if(/^intent:/.test(u)){location.href=u;return}let w=null;try{w=window.open(u,'_blank')}catch(_){}if(w){try{w.opener=null}catch(_){}}else location.href=u}
+function autoSend(pid){const r=rcInfo(pid);if(!r||!AUTO())return;openWa(wa(pphone(r.c),rcText(r)))}
+function renderRc(){const box=$('#r-rc');if(!box||box.hidden)return;const all=vals('p').filter(p=>(!p.kind||p.kind==='pay')&&S.c[p.cid]&&VIS(S.c[p.cid])).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0));const pend=all.filter(p=>!isSent(p)),L=(RCALL?all:pend).slice(0,150);
+  box.innerHTML=`<h2>إيصالات العملاء</h2><div class="box" style="font-size:14px;line-height:1.9">هنا الإيصالات اللي لسه ما اتبعتتش. بعد ما تبعت الإيصال للعميل اضغط <b>«✓ اتبعت»</b> فيختفي من هنا، و<b>الدفعة والفلوس بيفضلوا زي ما هم</b>. الدفعة نفسها مابتتلغيش غير من صفحة العقد بزرار «إلغاء الدفعة» لو اتسجلت غلط.</div>
+  <div class="pills" style="margin:10px 0"><button type="button" data-rca="0" class="${RCALL?'':'on'}">لسه ما اتبعتش (${nf(pend.length)})</button><button type="button" data-rca="1" class="${RCALL?'on':''}">كل الإيصالات</button></div>
+  ${L.length?`<div class="cards">${L.map(p=>{const c=S.c[p.cid],r=rcInfo(p.id),u=r?wa(pphone(c),rcText(r)):'';return `<div class="cc" style="cursor:default"><div class="r1"><span class="nm">${esc(pname(c))} <span class="sq">· إيصال ${nf(p.rno)} · عقد ${nf(cno(c))}</span></span><b class="num">${money(p.amount)}</b></div><div class="r2"><span>${fds(p.date)}</span>${who(p)?`<span>سجّلها ${esc(who(p))}</span>`:''}${isSent(p)?'<span class="st ok">✓ اتبعت</span>':''}</div>
+   <div class="tools" style="margin:0">${u?`<a class="btn wa sm" href="${esc(u)}" target="_blank" rel="noopener" data-rs="${esc(p.id)}">إرسال واتساب</a>`:''}<button type="button" class="btn alt sm" data-rv="${esc(p.id)}">عرض / طباعة</button>${isSent(p)?'':`<button type="button" class="btn alt sm" data-rk="${esc(p.id)}">✓ اتبعت</button>`}</div></div>`}).join('')}</div>`:`<div class="empty">${RCALL?'لسه مفيش إيصالات':'كل الإيصالات اتبعتت ✓'}</div>`}`}
+$('#r-rc').addEventListener('click',e=>{const a=e.target.closest('[data-rca]');if(a){RCALL=a.dataset.rca==='1';return renderRc()}
+  const s=e.target.closest('[data-rs]');if(s){setTimeout(()=>markSent(s.dataset.rs),300);return}
+  const k=e.target.closest('[data-rk]');if(k){markSent(k.dataset.rk);toast('اتشال من قائمة الإيصالات — الدفعة زي ما هي');return}
+  const v=e.target.closest('[data-rv]');if(v){e.stopPropagation();show({t:'r',id:v.dataset.rv})}});
 function renderRemind(L){const t=today(),wk=new Date(+t+7*864e5),sent=ld(LSR,{}),td=iso(t);
   const R=L.filter(([,x])=>x.st==='late'||(x.st==='ok'&&x.next&&x.next<=wk)).sort((a,b)=>(b[1].late-a[1].late)||(a[1].next-b[1].next));
   const done=R.filter(([c])=>sent[c.id]===td).length;
@@ -561,7 +583,7 @@ function gsearch(){const q=$('#gq').value,qn=normS(q),box=$('#gres');if(!qn){box
   const P=Object.values(PM).filter(VISP).filter(p=>match(hayP(p))).sort((a,b)=>(hayP(b).includes(qn)?1:0)-(hayP(a).includes(qn)?1:0)).slice(0,12);
   const C=vals('c').filter(VIS).filter(c=>match(hayC(c))).slice(0,12);
   box.innerHTML=(P.length?`<h4>العملاء (${nf(P.length)})</h4>`+P.map(p=>{const i=pinfo(p.id);return `<button class="gi" data-gp="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="st ${i.st}">${stTxt[i.st]}</span><small>${esc(p.phone||'')} · المتبقي ${money(i.rem)}${i.late?' · متأخر '+money(i.late):''}</small></button>`}).join(''):'')+
-   (C.length?`<h4>العقود (${nf(C.length)})</h4>`+C.map(c=>{const x=X(c);return `<button class="gi" data-gc="${esc(c.id)}"><b>عقد ${nf(cno(c))} — ${esc(c.item||'')}</b><small>${esc(pname(c))} · القسط ${money(x.inst)} · المتبقي ${money(x.rem)}${(c.g||{}).name?' · الضامن '+esc(c.g.name):''}</small></button>`}).join(''):'')||'<div class="empty" style="margin:6px">مفيش نتايج — جرّب جزء من الاسم أو الرقم</div>';
+   (C.length?`<h4>العقود (${nf(C.length)})</h4>`+C.map(c=>{const x=X(c);return `<button class="gi" data-gc="${esc(c.id)}"><b>عقد ${nf(cno(c))} — ${esc(c.item||'')}</b><small>${esc(pname(c))} · القسط ${money(x.inst)} · المتبقي ${money(x.rem)}${(c.g||{}).name?' · الضامن '+esc(c.g.name):''}</small></button>${isAdm()?`<button class="gi ecb" data-ec="${esc(c.id)}" style="margin:-4px 8px 6px">✎ تعديل عقد ${nf(cno(c))}</button>`:''}`}).join(''):'')||'<div class="empty" style="margin:6px">مفيش نتايج — جرّب جزء من الاسم أو الرقم</div>';
   box.hidden=false}
 $('#gq').addEventListener('input',gsearch);$('#gq').addEventListener('focus',gsearch);
 $('#gq').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#gq').value='';gsearch();$('#gq').blur()}});
@@ -587,7 +609,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('
 function go(v){view=v;if(v==='wal')renderWallet();if(v==='cash'&&document.activeElement!==$('#kD'))$('#kD').value=iso(today());for(const s of ['home','list','add','cash','rep','wal'])$('#v-'+s).hidden=s!==v;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0)}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='add'&&editId)resetForm();go(b.dataset.v)});
-$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg=b.dataset.s;for(const s of ['sheet','month','aging','cols','remind'])$('#r-'+s).hidden=s!==seg;$('#seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg=b.dataset.s;for(const s of ['sheet','month','aging','cols','remind','rc'])$('#r-'+s).hidden=s!==seg;$('#seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(seg==='rc')renderRc()});
 document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
   const a=e.target.closest('[data-sent]');if(a){const s=ld(LSR,{});s[a.dataset.sent]=iso(today());sv(LSR,s);setTimeout(render,300);return}
   const c=e.target.closest('[data-c]');if(c)return show({t:'c',id:c.dataset.c});
@@ -595,6 +617,8 @@ document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
   const kd=e.target.closest('[data-kd]');if(kd)return ask('حذف حركة الخزنة دي؟',()=>{op('حذف حركة خزنة');del('k',kd.dataset.kd)});
   if(e.target.id==='ledMore'){ledN+=60;render()}
   if(e.target.closest('[data-a=set]'))show({t:'set'});if(e.target.closest('[data-a=req]'))show({t:'req'})});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ec],[data-ep]');if(!t)return;e.preventDefault();e.stopPropagation();$('#gres').hidden=true;
+  if(t.dataset.ec)return editC(t.dataset.ec);const cs=cons(t.dataset.ep);if(cs.length===1)return editC(cs[0].id);show({t:'p',id:t.dataset.ep});setTimeout(()=>{const h=[...document.querySelectorAll('#sheet h2')].find(x=>x.textContent==='العقود');if(h)h.scrollIntoView({behavior:'smooth'})},50)},true);
 $('#reqB').onclick=()=>show({t:'req'});
 $('#sync').onclick=()=>show({t:'set'});$('#logB').onclick=()=>show({t:'log'});$('#walB').onclick=()=>go('wal');
 $('#q').addEventListener('input',render);$('#f').addEventListener('change',render);
@@ -608,7 +632,7 @@ $('#cashF').addEventListener('submit',e=>{e.preventDefault();const a=toNum($('#k
 const pills=(el,vs,inp,suf)=>{$(el).innerHTML=vs.map(v=>`<button type="button" data-v="${v}">${nf(v)}${suf}</button>`).join('');
   $(el).addEventListener('click',e=>{const b=e.target.closest('button');if(b){$(inp).value=b.dataset.v;preview()}})};
 pills('#rateP',[20,25,30,35,40,50],'#iRate','٪');let PMODE='pct';
-$('#rateP').addEventListener('click',()=>{PMODE='pct'},true);$('#iRate').addEventListener('input',()=>{PMODE='pct'});$('#iPA').addEventListener('input',()=>{PMODE='amt'});$('#rndP').innerHTML=[0,5,10,20,30,50].map(v=>`<button type="button" data-v="${v}">${v?nf(v)+' ج':'بدون'}</button>`).join('');
+$('#rateP').addEventListener('click',()=>{PMODE='pct'},true);$('#iRate').addEventListener('input',()=>{PMODE='pct'});$('#iPA').addEventListener('input',()=>{PMODE='amt'});$('#pmP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PMODE=b.dataset.m;const f=PMODE==='amt'?$('#iPA'):$('#iRate');preview();f.focus();f.select&&f.select()});$('#rndP').innerHTML=[0,5,10,20,30,50].map(v=>`<button type="button" data-v="${v}">${v?nf(v)+' ج':'بدون'}</button>`).join('');
 $('#rndP').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#iRnd').value=b.dataset.v;sv('taqseet.rnd',+b.dataset.v);preview()}});pills('#monP',[6,10,12,18,24,36],'#iM','');
 function setFq(f,auto){$('#iFq').value=f;$('#monP').innerHTML=FQ[f].p.map(v=>`<button type="button" data-v="${v}">${nf(v)}</button>`).join('');$('#iMl').textContent='عدد الأقساط ('+({m:'شهور',w:'أسابيع',d:'أيام'})[f]+') *';$('#cInstL').textContent='القسط '+FQ[f].n;document.querySelectorAll('#fqP button').forEach(b=>b.classList.toggle('on',b.dataset.v===f));if(auto&&!firstTouched)$('#iFirst').value=iso(addP($('#iStart').value||iso(today()),f,1))}
 $('#fqP').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sv('taqseet.fq',b.dataset.v);setFq(b.dataset.v,1);preview()}});
@@ -624,6 +648,7 @@ function contractObj(){const old=$('#iTy').value==='old';return{...(carry&&!old?
   g:{name:F('gName'),phone:F('gPhone'),nid:F('gNid'),rel:F('gRel'),addr:F('gAddr')},docs:{type:$('#dType').value,count:F('dCount'),nums:F('dNums')},note:F('iNote'),...(old?{inst:toNum(F('oInst')),lprofit:toNum(F('oProf')),paidBefore:toNum(F('oPaid')),principal:0,rate:0,down:0,rnd:0,months:Math.max(1,Math.round(toNum(F('oCnt')))),first:F('oNext')||iso(today())}:{})}}
 function preview(){const x=calc({...(editId&&S.c[editId]||{}),...contractObj(),id:'__'});
   $('#carryB').innerHTML=carry?`<div class="note" style="margin:0"><span>هيترحّل المتبقي من عقد ${nf(carry.cno)} (${money(carry.amt)}) على العقد الجديد، ويتقفل العقد القديم.</span></div>`:'';$('#cInst').textContent=money(x.inst);$('#cPr').textContent=money(x.pr);$('#cPf').textContent=money(x.profit);$('#cTot').textContent=money(x.total);$('#cFin').textContent=money(x.fin);if(!$('#frm').classList.contains('oldm')){if(PMODE==='amt'){if(document.activeElement!==$('#iRate'))$('#iRate').value=x.pr?String(Math.round(toNum(F('iPA'))/x.pr*1000)/10):''}else if(document.activeElement!==$('#iPA'))$('#iPA').value=x.pr?String(Math.round(x.pr*toNum(F('iRate'))/100)):''}
+  document.querySelectorAll('#pmP button').forEach(b=>b.classList.toggle('on',b.dataset.m===PMODE));$('#pmH').textContent=x.pr?(PMODE==='amt'?'اشتريت بـ '+money(x.pr)+' وربحك '+money(toNum(F('iPA')))+' = نسبة '+pc(x.pr?toNum(F('iPA'))/x.pr*100:0)+'٪':'اشتريت بـ '+money(x.pr)+' × '+pc(toNum(F('iRate')))+'٪ = ربح '+money(Math.round(x.pr*toNum(F('iRate'))/100))):'';
   $('#cEff').textContent=pc(x.rate)+'٪'+(x.rd&&x.rate!==x.baseRate?' (بدل '+pc(x.baseRate)+'٪ — زيادة ربح '+money(x.profit-Math.round(x.pr*x.baseRate/100))+')':'');document.querySelectorAll('#rndP button').forEach(b=>b.classList.toggle('on',+b.dataset.v===x.rd));
   document.querySelectorAll('#rateP button').forEach(b=>b.classList.toggle('on',+b.dataset.v===x.baseRate));document.querySelectorAll('#monP button').forEach(b=>b.classList.toggle('on',+b.dataset.v===x.m))}
 $('#frm').addEventListener('input',preview);
@@ -690,7 +715,7 @@ function contractH(id){const c=S.c[id];if(!c)return null;const x=X(c),pid=pidOf(
   (c.note?`<div class="box">${esc(c.note)}</div>`:'')+
   (x.rem>0?`<form class="form" id="payF"><b>تسجيل دفعة</b><div class="two"><label>المبلغ<input id="pA" inputmode="decimal" value="${x.late||Math.min(x.inst,x.rem)}"></label><label>التاريخ<input id="pD" type="date" value="${iso(today())}"></label></div><button class="btn">تسجيل الدفعة وإصدار إيصال</button></form>`:'<p class="st done" style="margin-top:12px">تم سداد كامل المبلغ</p>')+
   `<div class="tools"><button class="btn" data-a="doc">العقد للطباعة</button>${x.rem>0?'<button class="btn alt" data-a="addTo">إضافة منتج / استكمال أقساط</button><button class="btn alt" data-a="early">سداد مبكر بخصم</button>':''}${u?`<a class="btn wa" href="${esc(u)}" target="_blank" rel="noopener">كشف حساب واتساب</a>`:''}${pphone(c)?`<a class="btn alt" href="tel:${esc(normPhone(pphone(c)))}">اتصال</a>`:''}<button class="btn alt" data-a="copy">نسخ الكشف</button><button class="btn alt" data-a="editC">تعديل</button><button class="btn red" data-a="delC">حذف</button></div>
-  <h2>الدفعات (${nf(x.pays.length)})</h2>${x.pays.length?`<div class="scroll"><table><tbody>${x.pays.slice().reverse().map(p=>`<tr><td>${fds(p.date)}${p.rno?`<br><small style="color:var(--mute)">إيصال ${nf(p.rno)}</small>`:''}</td><td class="n">${p.kind==='disc'?'خصم ':p.kind==='roll'?'ترحيل ':''}${money(p.amount)}${who(p)?`<br><small style="color:var(--mute)">${esc(who(p))}</small>`:''}</td><td style="text-align:left">${(!p.kind||p.kind==='pay')?`<button class="btn alt sm" data-a="rc" data-id2="${esc(p.id)}">إيصال</button> `:''}${(!p.kind||p.kind==='pay')?`<button class="btn alt sm" data-a="edPay" data-id2="${esc(p.id)}">تعديل</button> `:''}${p.kind==='roll'?'<small style="color:var(--mute)">بتتشال بحذف العقد الجديد</small>':isAdm()||(String(p.by||'').toLowerCase()===em()&&Date.now()-(p.at||0)<6e5)?`<button class="btn alt sm" data-a="delPay" data-id2="${esc(p.id)}">حذف</button>`:''}${p.edited?'<br><small style="color:var(--mute)">معدّلة</small>':''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لم تُسجّل دفعات بعد</div>'}
+  <h2>الدفعات (${nf(x.pays.length)})</h2>${x.pays.length?`<div class="scroll"><table><tbody>${x.pays.slice().reverse().map(p=>`<tr><td>${fds(p.date)}${p.rno?`<br><small style="color:var(--mute)">إيصال ${nf(p.rno)}</small>`:''}</td><td class="n">${p.kind==='disc'?'خصم ':p.kind==='roll'?'ترحيل ':''}${money(p.amount)}${who(p)?`<br><small style="color:var(--mute)">${esc(who(p))}</small>`:''}</td><td style="text-align:left">${(!p.kind||p.kind==='pay')?`<button class="btn alt sm" data-a="rc" data-id2="${esc(p.id)}">إيصال</button> `:''}${(!p.kind||p.kind==='pay')?`<button class="btn alt sm" data-a="edPay" data-id2="${esc(p.id)}">تعديل</button> `:''}${p.kind==='roll'?'<small style="color:var(--mute)">بتتشال بحذف العقد الجديد</small>':isAdm()||(String(p.by||'').toLowerCase()===em()&&Date.now()-(p.at||0)<6e5)?`<button class="btn red sm" data-a="delPay" data-id2="${esc(p.id)}">إلغاء الدفعة</button>`:''}${(!p.kind||p.kind==='pay')&&isSent(p)?'<br><small style="color:var(--ok)">✓ الإيصال اتبعت</small>':''}${p.edited?'<br><small style="color:var(--mute)">معدّلة</small>':''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لم تُسجّل دفعات بعد</div>'}
   <h2>جدول الأقساط</h2><div class="scroll"><table class="sch"><thead><tr><th>#</th><th>الاستحقاق</th><th class="n">القسط</th><th>الحالة</th></tr></thead><tbody>${sch}</tbody></table></div>`}
 const DEF_TERMS=['أقرّ الطرف الثاني بأنه عاين السلعة المبيعة المعاينة التامة النافية للجهالة، واستلمها بحالة جيدة وخالية من العيوب.',
  'يلتزم الطرف الثاني بسداد الأقساط في مواعيد استحقاقها المبيّنة بالجدول دون تأخير، ويُعد كل قسط ديناً مستقلاً في ذمته.',
@@ -741,7 +766,8 @@ function receiptH(pid){const r=rcInfo(pid);if(!r)return null;const u=wa(pphone(r
   return head('إيصال استلام','c:'+r.c.id)+`<div class="rc"><div class="hd"><span>إيصال استلام نقدية</span><span>رقم ${nf(r.p.rno)}</span></div>
   <div>التاريخ: <b>${fds(r.p.date)}</b></div><div>استلمنا من السيد/ <b>${esc(pname(r.c))}</b></div><div class="amt num">${money(r.p.amount)}</div><div>فقط ${esc(words(r.p.amount))} جنيهاً مصرياً لا غير</div>
   <div>وذلك قيمة قسط عن عقد رقم ${nf(cno(r.c))}${r.c.item?' — '+esc(r.c.item):''}</div><div>المتبقي بعد هذه الدفعة: <b>${money(r.after)}</b></div>${who(r.p)?`<div>المستلم: <b>${esc(who(r.p))}</b></div>`:''}</div>
-  <div class="tools">${u?`<a class="btn wa" href="${esc(u)}" target="_blank" rel="noopener">إرسال للعميل واتساب</a>`:''}<button class="btn alt" data-a="copyR">نسخ نص الإيصال</button><button class="btn alt" data-a="print">طباعة / PDF</button></div>`}
+  <div class="tools">${u?`<a class="btn wa" href="${esc(u)}" target="_blank" rel="noopener" data-rs="${esc(pid)}">إرسال للعميل واتساب</a>`:''}<button class="btn alt" data-a="copyR">نسخ نص الإيصال</button><button class="btn alt" data-a="print">طباعة / PDF</button>${isSent(r.p)?'<span class="st ok" style="align-self:center">✓ الإيصال اتبعت</span>':`<button class="btn alt" data-a="rsOk">✓ اتبعت</button>`}</div>
+  <p style="color:var(--mute);font-size:13px">«✓ اتبعت» بيشيل الإيصال من قائمة الإيصالات بس — الدفعة والفلوس مابيتأثروش.</p>`}
 
 function earlyH(id){const c=S.c[id];if(!c)return null;const x=X(c);const sug=Math.round(x.profit/x.m*Math.max(0,x.remM-1));
   return head('سداد مبكر — '+esc(pname(c)),'c:'+id)+kpis([['المتبقي الآن',money(x.rem)],['أقساط متبقية',nf(x.remM)]])+
@@ -749,10 +775,11 @@ function earlyH(id){const c=S.c[id];if(!c)return null;const x=X(c);const sug=Mat
   <div class="calc"><div class="main"><span>المطلوب سداده الآن</span><b class="num" id="eNet">${money(x.rem-sug)}</b></div></div><label>التاريخ<input id="eDt" type="date" value="${iso(today())}"></label><button class="btn">تسجيل السداد وإغلاق العقد</button></form>`}
 
 function settingsH(){
-  return head('الإعدادات')+`<p style="color:var(--mute);margin:6px 0">إصدار البرنامج: <b>11</b> · داخل بحساب: <b>${esc(me&&me.email)}</b> · الصلاحية: <b>${RN[ROLE]}</b></p>
+  return head('الإعدادات')+`<p style="color:var(--mute);margin:6px 0">إصدار البرنامج: <b>12</b> · داخل بحساب: <b>${esc(me&&me.email)}</b> · الصلاحية: <b>${RN[ROLE]}</b></p>
   <form class="form" id="devF"><label>اسمك على هذا الموبايل (بيظهر على الدفعات والإيصالات)<input id="devN" value="${esc(dev())}" placeholder="مثلاً: محمد"></label><button class="btn">حفظ الاسم</button></form>
   <div class="box"><b class="t">الواتساب بيتبعت من</b><div class="pills" style="margin-top:6px"><button type="button" data-a="wab0" class="${WAB()?'':'on'}">واتساب العادي</button><button type="button" data-a="wab1" class="${WAB()?'on':''}">واتساب بيزنس (رقم نعومة)</button></div>
   <small style="color:var(--mute);line-height:1.8;display:block;margin-top:6px">على الموبايل: نزّل تطبيق <b>WhatsApp Business</b> وسجّل فيه رقم الشركة، واختار «واتساب بيزنس» هنا — كل الرسايل والإيصالات هتفتح منه. على الكمبيوتر: افتح WhatsApp Web بحساب رقم الشركة. الإعداد ده لكل موبايل لوحده.</small></div>
+  <div class="box"><b class="t">إرسال الإيصال بعد تسجيل الدفعة</b><div class="pills" style="margin-top:6px"><button type="button" data-a="auto1" class="${AUTO()?'on':''}">تلقائي — واتساب يفتح على طول</button><button type="button" data-a="auto0" class="${AUTO()?'':'on'}">يدوي</button></div><small style="color:var(--mute);line-height:1.8;display:block;margin-top:6px">«تلقائي»: أول ما تسجّل الدفعة، واتساب بيفتح على رقم العميل والإيصال مكتوب جاهز — تضغط «إرسال» بس، والإيصال بيتعلّم «اتبعت». لو العميل مالوش رقم، الإيصال بيفضل في قائمة الإيصالات. الإعداد ده لكل موبايل لوحده.</small></div>
   <div class="box"><b class="t">شكل الأرقام على الموبايل ده</b><div class="pills" style="margin-top:6px"><button type="button" data-a="numAr" class="${LOC==='ar-EG'?'on':''}">عربي ١٢٣</button><button type="button" data-a="numEn" class="${LOC!=='ar-EG'?'on':''}">إنجليزي 123</button></div><small style="color:var(--mute)">الكتابة في الخانات بتقبل الاتنين في أي وقت.</small></div>
   <form class="form admset" id="parF"><b>الشركاء ونسبهم من صافي الربح</b><small style="color:var(--mute)">اكتب اسم كل شريك ونسبته. الباقي من ١٠٠٪ بيتحسب لصاحب النشاط.</small>
   ${(PROWS||(PROWS=(SET.partners||[]).map(p=>({...p})))).map((p,i)=>`<div class="two"><input data-pr="${i}" data-f="name" placeholder="اسم الشريك" value="${esc(p.name)}"><input data-pr="${i}" data-f="pct" inputmode="decimal" placeholder="النسبة ٪" value="${esc(p.pct)}"></div>`).join('')||'<small style="color:var(--mute)">لسه مفيش شركاء.</small>'}
@@ -780,7 +807,7 @@ function renderReq(){const n=Object.keys(REQ).length;const b=$('#reqB');b.hidden
   $('#reqNote').innerHTML=n?`<div class="note" style="background:light-dark(#ffe6e1,#3b1c17)"><span>عندك ${nf(n)} طلب جديد من العملاء (دفعات أو تقسيط جديد).</span><button class="btn sm" data-a="req">عرض الطلبات</button></div>`:''}
 
 const sheet=$('#sheet');
-sheet.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b){const cc=e.target.closest('[data-c]');if(cc)show({t:'c',id:cc.dataset.c});return}const a=b.dataset.a,id=cur&&cur.id;
+sheet.addEventListener('click',async e=>{const rs=e.target.closest('[data-rs]');if(rs){setTimeout(()=>{markSent(rs.dataset.rs);if(cur&&cur.t==='r')draw()},300);return}const b=e.target.closest('[data-a]');if(!b){const cc=e.target.closest('[data-c]');if(cc)show({t:'c',id:cc.dataset.c});return}const a=b.dataset.a,id=cur&&cur.id;
   if(a==='close')return close();
   if(a==='gsrch'){close();scrollTo(0,0);setTimeout(()=>$('#gq').focus(),50);return}
   if(a==='back'){const[t,i]=b.dataset.to.split(':');return show({t,id:i})}
@@ -794,6 +821,7 @@ sheet.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if
     return S.pe[id]&&S.pe[id].token?ask('الرابط القديم هيبطل يشتغل. متأكد؟',go2):go2()}
   if(a==='print'){window.print();return}
   if(a==='numAr'||a==='numEn'){sv('taqseet.num',a==='numEn'?'en':'ar');try{localStorage.setItem('taqseet.num',a==='numEn'?'en':'ar')}catch(_){}LOC=a==='numEn'?'ar-EG-u-nu-latn':'ar-EG';render();draw();preview();return}
+  if(a==='auto0'||a==='auto1'){try{localStorage.setItem('naooma.autorc',a==='auto1'?'1':'0')}catch(_){}toast(a==='auto1'?'الإيصال هيفتح على واتساب لوحده بعد كل دفعة':'الإيصال هيتبعت يدوي');draw();return}
   if(a==='wab0'||a==='wab1'){try{localStorage.setItem('naooma.wab',a==='wab1'?'1':'0')}catch(_){}toast(a==='wab1'?'الرسايل هتتبعت من واتساب بيزنس (رقم نعومة)':'الرسايل هتتبعت من الواتساب العادي');render();draw();return}
   if(a==='parAdd'){(PROWS=PROWS||[]).push({name:'',pct:''});draw();return}
   if(a==='parDel'){(PROWS||[]).pop();draw();return}
@@ -803,7 +831,7 @@ sheet.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if
   if(a==='rqImg'){const r=REQ[b.dataset.r];return show({t:'img',src:r&&r.img,back:'req:'})}
   if(a==='rqNo'){return ask('إغلاق الطلب ده؟',()=>{fs.collection('requests').doc(b.dataset.r).update({status:'rejected',img:firebase.firestore.FieldValue.delete(),doneBy:me.email}).catch(()=>toast('تعذر'))})}
   if(a==='rqOk'){const r=REQ[b.dataset.r];if(!r)return;const c=S.c[r.cid];return ask('تأكيد استلام '+money(r.amount)+' من '+pname(c)+'؟',()=>{op('تأكيد دفعة عميل '+money(r.amount));const rno=Math.max(0,...vals('p').map(p=>p.rno||0))+1,pid=uid();
-    put('p',stamp({id:pid,cid:c.id,amount:+r.amount,date:r.date||iso(today()),rno,kind:'pay',note:'تحويل — بلاغ العميل'}));fs.collection('requests').doc(r.id).update({status:'done',pay:pid,img:firebase.firestore.FieldValue.delete(),doneBy:me.email}).catch(()=>{});toast('تم تسجيل الدفعة — إيصال '+nf(rno));show({t:'r',id:pid})})}
+    const au=willAuto(c.id);put('p',stamp({id:pid,cid:c.id,amount:+r.amount,date:r.date||iso(today()),rno,kind:'pay',note:'تحويل — بلاغ العميل',...(au?{sent:Date.now()}:{})}));fs.collection('requests').doc(r.id).update({status:'done',pay:pid,img:firebase.firestore.FieldValue.delete(),doneBy:me.email}).catch(()=>{});toast('تم تسجيل الدفعة — إيصال '+nf(rno));show({t:'r',id:pid});if(au)autoSend(pid)})}
   if(a==='rqNew'){const r=REQ[b.dataset.r];if(!r)return;const p=vals('pe').find(q=>q.token&&q.token===r.token);close();resetForm(p?p.id:'');if(!p){$('#iName').value=r.name||'';$('#iPhone').value=r.phone||''}
     $('#iItem').value=r.item||'';if(r.price)$('#iPr').value=r.price;if(r.months)$('#iM').value=r.months;preview();go('add');RQP=r.id;return}
   if(a==='early')return show({t:'early',id});
@@ -813,10 +841,11 @@ sheet.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if
   if(a==='delC'){const c=S.c[id],kids=vals('c').filter(k=>k.carryFrom===id&&k.id!==id);if(kids.length)return toast('العقد ده اترحّل باقيه على عقد '+kids.map(k=>nf(cno(k))).join(' و')+' — احذف العقد الجديد الأول، وده هيرجع مفتوح لوحده',null);
     const rolls=c.carryFrom&&S.c[c.carryFrom]?vals('p').filter(p=>p.kind==='roll'&&p.cid===c.carryFrom&&(p.to===id||(!p.to&&p.note==='ترحيل لعقد '+cno(c)))):[];
     return ask('حذف العقد '+nf(cno(c))+' وكل دفعاته؟'+(rolls.length?' العقد القديم رقم '+nf(cno(S.c[c.carryFrom]))+' هيرجع مفتوح بباقيه.':'')+' (تقدر تتراجع بعدها)',()=>{op('حذف العقد '+nf(cno(c))+' — '+pname(c));const pid=pidOf(c);X(c).pays.forEach(p=>del('p',p.id));rolls.forEach(p=>del('p',p.id));del('c',id);show({t:'p',id:pid})})}
+  if(a==='rsOk'){markSent(id);toast('تمام — الدفعة زي ما هي');return draw()}
   if(a==='copy'){const c=S.c[id];return navigator.clipboard.writeText(stmt(c,X(c))).then(()=>toast('تم النسخ'),()=>toast('تعذر النسخ'))}
   if(a==='rc')return show({t:'r',id:b.dataset.id2});
   if(a==='copyR')return navigator.clipboard.writeText(rcText(rcInfo(id))).then(()=>toast('تم النسخ'),()=>toast('تعذر النسخ'));
-  if(a==='delPay'){const q=S.p[b.dataset.id2];return ask('حذف الدفعة '+money(q&&q.amount)+'؟ (تقدر تتراجع بعدها)',()=>{op('حذف دفعة '+money(q&&q.amount)+' — '+pname(S.c[q.cid]||{}));del('p',q.id)})}
+  if(a==='delPay'){const q=S.p[b.dataset.id2];return ask('إلغاء الدفعة '+money(q&&q.amount)+' نهائياً؟ المبلغ هيرجع تاني على العميل وهيتشال من الخزنة والأرباح. لو العميل دفع فعلاً وانت بس عايز تشيل الإيصال، دوس «لا» واستخدم «✓ اتبعت» من الإيصال. (تقدر تتراجع بعدها)',()=>{op('حذف دفعة '+money(q&&q.amount)+' — '+pname(S.c[q.cid]||{}));del('p',q.id)})}
   if(a==='edPay')return show({t:'payE',id:b.dataset.id2});
   if(a==='undo'){return undo(b.dataset.o)}
   if(a==='users')return show({t:'users'});
@@ -828,15 +857,15 @@ sheet.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pr!==un
 sheet.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id,id=cur&&cur.id;
   if(f==='payF'){const a=toNum($('#pA').value),dt=$('#pD').value||iso(today());if(a<=0)return toast('اكتب مبلغ صحيح');const x=X(S.c[id]);
     const go3=()=>{op('تسجيل دفعة '+money(a)+' — '+pname(S.c[id]));const rno=Math.max(0,...vals('p').map(p=>p.rno||0))+1,pid=uid();
-      put('p',stamp({id:pid,cid:id,amount:a,date:dt,rno,kind:'pay'}));show({t:'r',id:pid})};
+      const au=willAuto(id);put('p',stamp({id:pid,cid:id,amount:a,date:dt,rno,kind:'pay',...(au?{sent:Date.now()}:{})}));show({t:'r',id:pid});if(au)autoSend(pid)};
     const same=x.pays.find(p=>(!p.kind||p.kind==='pay')&&p.date===dt);
     const go2=()=>a>x.rem+0.5?ask('المبلغ ('+money(a)+') أكبر من المتبقي على العقد ('+money(x.rem)+'). تسجّله برضه؟',go3):go3();
     return same?ask('فيه دفعة اتسجلت على العقد ده بنفس التاريخ ('+money(same.amount)+'). تسجّل دفعة تانية؟',go2):go2()}
   if(f==='payEF'){const q=S.p[id];if(!q)return close();const a=toNum($('#qA').value);if(a<=0)return toast('اكتب مبلغ صحيح');op('تعديل دفعة '+money(q.amount)+' ← '+money(a));
     put('p',{...q,amount:a,date:$('#qD').value||q.date,note:$('#qN').value.trim(),edited:Date.now(),editedBy:dev()||(me&&me.email)||''});return show({t:'c',id:q.cid})}
   if(f==='earlyF'){const x=X(S.c[id]),d=Math.min(x.rem,Math.max(0,toNum($('#eD').value))),net=x.rem-d,dt=$('#eDt').value||iso(today());
-    ask('تسجيل سداد '+money(net)+' مع خصم '+money(d)+' وإغلاق العقد؟',()=>{op('سداد مبكر — '+pname(S.c[id]));let rid=null;if(net>0){rid=uid();put('p',stamp({id:rid,cid:id,amount:net,date:dt,rno:Math.max(0,...vals('p').map(p=>p.rno||0))+1,kind:'pay',note:'سداد مبكر'}))}
-      if(d>0)put('p',stamp({id:uid(),cid:id,amount:d,date:dt,kind:'disc'}));toast('تم إغلاق العقد');show(rid?{t:'r',id:rid}:{t:'c',id})})}
+    ask('تسجيل سداد '+money(net)+' مع خصم '+money(d)+' وإغلاق العقد؟',()=>{op('سداد مبكر — '+pname(S.c[id]));let rid=null;if(net>0){rid=uid();var au=willAuto(id);put('p',stamp({id:rid,cid:id,amount:net,date:dt,rno:Math.max(0,...vals('p').map(p=>p.rno||0))+1,kind:'pay',note:'سداد مبكر',...(au?{sent:Date.now()}:{})}))}
+      if(d>0)put('p',stamp({id:uid(),cid:id,amount:d,date:dt,kind:'disc'}));toast('تم إغلاق العقد');show(rid?{t:'r',id:rid}:{t:'c',id});if(rid&&au)autoSend(rid)})}
   if(f==='peF'){op('تعديل بيانات عميل');materialize(id);const p={...(S.pe[id]||PM[id]),name:$('#eN').value.trim()||PM[id].name,phone:$('#eP').value.trim(),phone2:$('#eP2').value.trim(),nid:$('#eI').value.trim(),addr:$('#eA').value.trim(),note:$('#eNo').value.trim()};delete p.virtual;put('pe',p);toast('تم الحفظ');show({t:'p',id})}
   if(f==='uF'){const u=$('#uE').value.trim().toLowerCase();if(!/@/.test(u))return toast('اكتب إيميل صحيح');fs.collection('users').doc(u).set({email:u,name:$('#uN').value.trim(),role:$('#uR').value,at:Date.now(),by:em()}).then(()=>{toast('تمت إضافة '+u);draw()},()=>toast('تعذر — لازم تحدّث قواعد Firebase الأول'));return}
   if(f==='devF'){sv(LSD,$('#devN').value.trim());toast('تم حفظ الاسم');close();render()}
