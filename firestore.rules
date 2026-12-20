@@ -25,14 +25,16 @@ service cloud.firestore {
     // العملاء والعقود: الكل يقرأ، والإدارة بس تعدّل
     match /people/{id}    { allow read: if isStaff(); allow write: if isAdmin(); }
     match /customers/{id} { allow read: if isStaff(); allow write: if isAdmin(); }
-    match /settings/{id}  { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /settings/{id}  { allow read: if (isStaff() && id != 'ai') || isAdmin(); allow write: if isAdmin(); }
 
     // الدفعات: المحصّل يضيف دفعة باسمه، ويحذفها في أول ١٠ دقايق بس
     match /payments/{id} {
       allow read: if isStaff();
       allow create: if isAdmin()
         || (isStaff() && request.resource.data.by == request.auth.token.email
-            && request.resource.data.kind == 'pay');
+            && request.resource.data.kind == 'pay'
+            && request.resource.data.get('at', 0) <= request.time.toMillis() + 120000
+            && request.resource.data.get('hold', request.auth.token.email) == request.auth.token.email);
       allow update: if isAdmin();
       allow delete: if isAdmin()
         || (isStaff() && resource.data.by == request.auth.token.email
@@ -67,6 +69,11 @@ service cloud.firestore {
         && request.resource.data.type in ['pay', 'new']
         && (request.resource.data.get('img', '') is string)
         && request.resource.data.get('img', '').size() < 1000000
+        && request.resource.data.get('note', '').size() < 400
+        && request.resource.data.get('name', '').size() < 120
+        && request.resource.data.get('item', '').size() < 200
+        && (request.resource.data.get('token', '') == ''
+            || exists(/databases/$(database)/documents/portal/$(request.resource.data.token)))
         && (request.resource.data.type == 'new'
           || (request.resource.data.token is string
               && request.resource.data.token.size() > 10
