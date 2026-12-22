@@ -41,6 +41,13 @@ service cloud.firestore {
             && request.time.toMillis() - resource.data.at < 600000);
     }
 
+    // علامات الحذف: علشان الموبايلات التانية تعرف إن حاجة اتمسحت (من غير ما تقرا كل البيانات)
+    match /tomb/{id} {
+      allow read: if isStaff();
+      allow create, update: if isStaff() && request.resource.data.by == em();
+      allow delete: if false;
+    }
+
     // الخزنة والمرفقات: الإدارة بس
     match /cash/{id}  { allow read, write: if isAdmin(); }
     match /files/{id} { allow read, write: if isAdmin(); }
