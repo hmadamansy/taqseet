@@ -1,5 +1,5 @@
 // يخلّي البرنامج يتثبّت كتطبيق ويفتح حتى من غير نت (البيانات بتتحفظ على الموبايل وبتترفع لما النت يرجع)
-const C='naooma-v18',FILES=['index.html','c.html','config.js','manifest.json','c-manifest.json','icon-192.png','icon-512.png','logo.png'];
+const C='naooma-v19',FILES=['index.html','c.html','config.js','manifest.json','c-manifest.json','icon-192.png','icon-512.png','logo.png'];
 const LIB=['https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js','https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES).then(()=>Promise.all(LIB.map(u=>c.add(u).catch(()=>{}))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
